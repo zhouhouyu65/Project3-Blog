@@ -1,0 +1,328 @@
+% ============================================================
+%  深圳大学实验报告模板（SZU Experiment Report Template）
+%  Project 3 — Web 开发：Django 个人博客
+%  Compile with XeLaTeX
+% ============================================================
+
+\documentclass[a4paper,12pt]{article}
+
+% ----------------------------
+% 中文与字体支持
+% ----------------------------
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK SC}
+
+% ----------------------------
+% 页面设置与常用宏包
+% ----------------------------
+\usepackage{geometry}
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{verbatim}
+\usepackage{float}
+\usepackage{color}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=blue}
+
+\fancyhf{}
+\fancyhead[C]{}
+\fancyhead[R]{}
+
+\begin{document}
+
+% ============================================================
+% 封面页
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验  \ 报 \ 告}}\\[1.5cm]
+
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+\underline{\makebox[8cm][c]{Project 3：Web 开发——个人博客}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+\underline{\makebox[8cm][c]{人工智能}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+\underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+\underline{\makebox[3cm][c]{周厚宇}}
+\hspace{0.5cm}
+\textbf{学号}
+\underline{\makebox[3cm][c]{2025681050}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+\underline{\makebox[8cm][c]{2026.12.20-12.26}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+\underline{\makebox[8cm][c]{2026-12-26}}}\\[1.5cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\newpage
+
+% ============================================================
+% 正文部分
+% ============================================================
+\section{Objectives}
+
+本实验使用 Django 框架独立完成一个可运行的个人博客网站，实现以下目标：
+\begin{enumerate}
+    \item 公开首页：展示博主自我介绍与全部文章（标题、日期、作者，按日期倒序），
+          访客无需登录即可阅读全文；
+    \item 作者发文：登录用户在「写新文章」表单中填写标题与正文，保存后新增一条
+          \texttt{BlogPost} 记录，作者（\texttt{owner}）自动设为当前登录用户；
+    \item 作者编辑：「编辑文章」表单加载原有标题与正文，保存后更新同一篇文章，
+          文章总数不变；
+    \item 访问控制：访客访问新增/编辑地址被重定向到登录页；登录用户尝试编辑他人文章被拒绝（403），
+          文章内容保持不变；
+    \item 数据持久化：记录保存到 SQLite，刷新或重新登录后仍然存在。
+\end{enumerate}
+
+\noindent\textbf{代码仓库（GitHub）：}
+\textcolor{blue}{\url{https://github.com/zhouhouyu65/Project3-Blog}}
+
+% ------------------------------------------------------------------
+\section{Overview}
+
+博客只有一张核心数据表 \texttt{BlogPost}，页面与数据、角色的关系如图~\ref{fig:flow} 所示。
+访客与登录用户共用同一个公开首页；写操作全部需要登录，编辑操作还要求当前用户就是文章作者。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\linewidth]{figs/page_flow.png}
+    \caption{页面流与权限规则：访客只读；登录用户发文时 \texttt{owner} 取当前用户；
+    编辑前先校验 \texttt{post.owner == request.user}，不相等返回 403。}
+    \label{fig:flow}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{|l|l|p{7.6cm}|}
+        \hline
+        \textbf{字段} & \textbf{类型} & \textbf{说明} \\
+        \hline
+        \texttt{title} & \texttt{CharField(200)} & 文章标题 \\
+        \hline
+        \texttt{text} & \texttt{TextField} & 文章正文（详情页以 \texttt{linebreaks} 渲染） \\
+        \hline
+        \texttt{date\_added} & \texttt{DateTimeField} & 创建时间（\texttt{auto\_now\_add}），首页按它倒序排列并显示 \\
+        \hline
+        \texttt{owner} & \texttt{ForeignKey(User)} & 作者，用于显示作者名与判断谁可以编辑 \\
+        \hline
+    \end{tabular}
+    \caption{BlogPost 模型字段}
+    \label{tab:model}
+\end{table}
+
+页面路由：\texttt{/}（首页，公开）、\texttt{/post/<id>/}（详情，公开）、
+\texttt{/post/new/}（新增，需登录）、\texttt{/post/<id>/edit/}（编辑，仅作者）、
+\texttt{/accounts/login/}（登录）、\texttt{/admin/}（后台管理）。
+
+% ------------------------------------------------------------------
+\section{Implementations}
+
+\subsection{项目结构}
+Django 项目名为 \texttt{Blog}，应用名为 \texttt{blogs}：\texttt{models.py} 定义数据模型，
+\texttt{forms.py} 定义两个表单，\texttt{views.py} 实现四个视图，\texttt{urls.py} 配置路由，
+\texttt{admin.py} 注册后台，\texttt{tests.py} 包含 19 个自动化测试；
+模板位于 \texttt{templates/}（含 \texttt{403.html} 与 \texttt{registration/login.html}），
+样式为手写 \texttt{static/blogs/style.css}。
+
+\subsection{数据模型}
+\begin{verbatim}
+class BlogPost(models.Model):
+    title = models.CharField(max_length=200)
+    text = models.TextField()
+    date_added = models.DateTimeField(auto_now_add=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL,
+                              on_delete=models.CASCADE,
+                              related_name='blog_posts')
+    class Meta:
+        ordering = ['-date_added', '-id']
+\end{verbatim}
+\texttt{ordering} 保证首页按发布时间倒序；同一时刻的文章再用主键兜底，顺序稳定。
+
+\subsection{两个表单}
+\texttt{NewPostForm} 与 \texttt{EditPostForm} 都是 \texttt{ModelForm}，只暴露
+\texttt{title} 和 \texttt{text} 两个字段，\textbf{不包含 \texttt{owner}}——作者只能来自
+当前登录用户，不能由表单伪造。新增表单初始为空；编辑表单绑定已有记录
+（\texttt{EditPostForm(instance=post)}）从而加载原来的标题和正文。
+
+\subsection{新增文章：owner 取自当前登录用户}
+\begin{verbatim}
+@login_required
+def new_post(request):
+    if request.method == 'POST':
+        form = NewPostForm(request.POST)
+        if form.is_valid():
+            post = form.save(commit=False)   # do not write yet
+            post.owner = request.user        # author = signed-in user
+            post.save()                      # insert one new row
+            return redirect('blogs:post_detail', post_id=post.pk)
+    else:
+        form = NewPostForm()
+    return render(request, 'blogs/post_form.html',
+                  {'form': form, 'mode': 'new'})
+\end{verbatim}
+
+\subsection{编辑文章：先校验所有权，再处理表单}
+\begin{verbatim}
+@login_required
+def edit_post(request, post_id):
+    post = get_object_or_404(BlogPost, pk=post_id)
+    if post.owner != request.user:           # checked BEFORE the form
+        raise PermissionDenied               # -> 403, content unchanged
+    if request.method == 'POST':
+        form = EditPostForm(request.POST, instance=post)
+        if form.is_valid():
+            post = form.save()               # update the same row in place
+            return redirect('blogs:post_detail', post_id=post.pk)
+    else:
+        form = EditPostForm(instance=post)   # pre-filled with old values
+    return render(request, 'blogs/post_form.html',
+                  {'form': form, 'mode': 'edit', 'post': post})
+\end{verbatim}
+非作者在进入表单处理之前就收到 403，既看不到编辑表单，也无法通过提交 POST 绕过；
+作者保存时用 \texttt{instance=post} 原地更新，不产生新记录。
+
+\subsection{模板、权限与后台}
+\texttt{base.html} 导航栏在未登录时显示「登录」，登录后显示「写文章」、当前用户名与
+「退出」（Django 5 的 \texttt{LogoutView} 只接受 POST，故用带 \texttt{csrf\_token} 的表单按钮）。
+\texttt{index.html} 展示博主介绍与文章卡片；\texttt{post\_detail.html} 只有
+\texttt{user == post.owner} 时才渲染「编辑这篇文章」按钮，与服务端校验一致；
+\texttt{403.html} 说明当前账号无权编辑。\texttt{admin.py} 注册 \texttt{BlogPost}，
+超级用户在 \texttt{/admin/} 录入两篇初始文章并管理用户。
+
+\subsection{个人贡献与素材}
+全部代码（模型、表单、视图、模板、CSS、测试、\texttt{seed\_demo} 命令）与报告插图均由本人独立完成；
+参考了 Django 5.2 官方文档与课程作业说明、教学版 PPT（教材练习 19-1、19-5），未使用第三方模板。
+
+% ------------------------------------------------------------------
+\section{Results}
+
+\subsection{自动化测试}
+运行 \texttt{python manage.py test blogs -v 2}：\textbf{Ran 19 tests \ldots OK}。
+覆盖公开首页与日期倒序、公开详情、访客新增/编辑被重定向到登录页、作者新增（\texttt{owner}
+自动设置、文章数 +1）、作者原地编辑（文章数不变）、非作者 403（含“先校验后处理表单”）、
+同名文章互不影响、刷新后持久化、admin 列表等。
+
+\subsection{站点运行证据}
+本地运行 \texttt{python manage.py runserver}，演示账号：作者 \texttt{zhouhouyu}、
+另一账号 \texttt{kai}、超级用户 \texttt{admin}。首页初始有 2 篇文章（图~\ref{fig:home}）。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.70\linewidth]{figs/fig_home.png}
+    \caption{公开首页（未登录）：博主自我介绍 + 按日期倒序的 2 篇初始文章（标题、日期、作者）。}
+    \label{fig:home}
+\end{figure}
+
+\noindent\textbf{（1）访客只能读，写操作要求登录。}未登录访问 \texttt{/post/new/} 被 302 重定向到
+登录页（URL 带 \texttt{?next=/post/new/}，图~\ref{fig:login-forbid} 左）。
+
+\noindent\textbf{（2）作者发布并编辑自己的文章。}\texttt{zhouhouyu} 登录后填写「写新文章」表单并保存，
+文章总数由 2 变为 3，\texttt{owner} 自动记为 \texttt{zhouhouyu}；随后点「编辑这篇文章」，
+表单预填原标题（图~\ref{fig:edit} 左），把标题改为「……（修订版）」并保存后，同一篇文章显示新标题，
+文章数仍为 3（图~\ref{fig:edit} 右、图~\ref{fig:after} 左）。
+
+\noindent\textbf{（3）另一账号尝试同样的编辑被拒绝。}\texttt{kai} 登录后可以阅读这篇文章（图~\ref{fig:kai-read}），
+但访问同一编辑地址时返回 403，文章内容没有变化（图~\ref{fig:login-forbid} 右）。
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/fig_login.png}
+        \\[2pt] {\small (a) 访客访问 /post/new/ → 登录页（next=/post/new/）}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/fig_forbidden.png}
+        \\[2pt] {\small (b) kai 编辑 zhouhouyu 的文章 → 403 拒绝}
+    \end{minipage}
+    \caption{权限证据：访客写操作要求登录；非作者编辑被服务器拒绝。}
+    \label{fig:login-forbid}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/fig_edit_form.png}
+        \\[2pt] {\small (a) 编辑表单预填原标题与正文}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/fig_edit_saved.png}
+        \\[2pt] {\small (b) 保存后同一篇显示新标题「修订版」}
+    \end{minipage}
+    \caption{作者编辑证据：原值加载 → 修改标题 → 原地更新同一篇文章。}
+    \label{fig:edit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/fig_home3.png}
+        \\[2pt] {\small (a) 首页共 3 篇：新增 1 篇，编辑不增加篇数}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/fig_admin.png}
+        \\[2pt] {\small (b) admin 后台中的 3 条 BlogPost 记录}
+    \end{minipage}
+    \caption{数据证据：发布后首页 3 篇且新文章在最前；后台记录含标题、作者、时间。}
+    \label{fig:after}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.68\linewidth]{figs/fig_kai_read.png}
+    \caption{kai 登录后可以阅读作者的文章，但页面没有「编辑这篇文章」按钮（与图~\ref{fig:edit}(b) 对比）。}
+    \label{fig:kai-read}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Discussion}
+
+\noindent\textbf{关键问题与处理。}
+(1) \emph{作者身份不能被伪造}：两个表单都不含 \texttt{owner}，新增时在视图里执行
+\texttt{post.owner = request.user}；
+(2) \emph{先校验再处理表单}：\texttt{edit\_post} 在读取 POST 数据前比较
+\texttt{post.owner} 与 \texttt{request.user}，不相等立即抛出 \texttt{PermissionDenied}，
+因此非作者连空表单提交也会得到 403；
+(3) \emph{新增与更新的区别}：\texttt{NewPostForm} 不绑定实例，保存时插入新行；
+\texttt{EditPostForm(instance=post)} 绑定原记录，保存时只更新该行；
+(4) \emph{同名文章}：两篇同名文章是两条不同主键的记录，编辑只影响当前 \texttt{pk}；
+(5) \emph{Django 5 退出登录}：\texttt{LogoutView} 只接受 POST，导航栏用带 CSRF 令牌的表单提交。
+
+\noindent\textbf{局限与改进。}账号由 admin 创建，未提供公开注册页；未做分页与搜索；
+当前为开发配置（\texttt{DEBUG=True}、SQLite、硬编码开发密钥），部署时应改为环境变量、
+关闭 DEBUG 并收集静态文件。
+
+\noindent\textbf{提交版本。}代码与截图的功能完成版本为 commit \texttt{b7f3755}（仓库 main 分支），
+报告源码随后一并提交；最终以仓库最新提交为准。
+
+\noindent\textbf{参考资料。}[1] Django 5.2 官方文档（Models、Forms、Authentication）；
+[2] 课程《项目三- Web 开发-个人博客作业要求》及教学版 PPT（教材练习 19-1、19-5）；
+[3] 深圳大学实验报告模板 \texttt{ChaoFan996/Experiment-Report-Template-SZU}。
+
+\end{document}
