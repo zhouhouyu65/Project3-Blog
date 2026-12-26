@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}首页 · 厚宇的博客{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="avatar" aria-hidden="true">周</div>
+  <div class="hero-text">
+    <p class="hero-hello">你好，我是</p>
+    <h1>周厚宇</h1>
+    <p class="hero-meta">深圳大学 · 人工智能学院</p>
+    <p class="hero-bio">
+      一个正在学习 Python 和 Web 开发的大学生。这里记录我的课程项目笔记、
+      编程踩坑记录，以及校园里的生活观察。欢迎随便看看。
+    </p>
+    <div class="tags">
+      <span>#Python</span><span>#Django</span><span>#学习笔记</span><span>#校园生活</span>
+    </div>
+  </div>
+</section>
+
+<section class="posts">
+  <div class="section-head">
+    <h2>全部文章</h2>
+    <span class="count">共 {{ posts|length }} 篇</span>
+  </div>
+
+  {% for post in posts %}
+  <article class="post-card">
+    <div class="post-date">
+      <span class="day">{{ post.date_added|date:"d" }}</span>
+      <span class="ym">{{ post.date_added|date:"Y.m" }}</span>
+    </div>
+    <div class="post-body">
+      <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+      <p class="post-meta">作者：{{ post.owner.username }} · {{ post.date_added|date:"Y年n月j日 H:i" }}</p>
+      <p class="post-summary">{{ post.summary }}</p>
+      <a class="read-more" href="{{ post.get_absolute_url }}">阅读全文 →</a>
+    </div>
+  </article>
+  {% empty %}
+  <p class="empty">还没有文章。</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}403 无权编辑 · 厚宇的博客{% endblock %}
+
+{% block content %}
+<section class="forbidden">
+  <p class="forbidden-code">403</p>
+  <h1>只有文章作者可以编辑这篇文章</h1>
+  <p class="forbidden-text">
+    当前登录账号：<strong>{{ request.user.username }}</strong>。
+    这篇文章不属于你，修改请求已被拒绝，文章内容没有发生任何改变。
+  </p>
+  <div class="form-actions center">
+    <a class="btn-primary" href="{% url 'blogs:index' %}">返回首页</a>
+  </div>
+</section>
+{% endblock %}

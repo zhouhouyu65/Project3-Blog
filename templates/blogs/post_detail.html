@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ post.title }} · 厚宇的博客{% endblock %}
+
+{% block content %}
+<article class="detail">
+  <p class="detail-date">{{ post.date_added|date:"Y年n月j日 H:i" }}</p>
+  <h1>{{ post.title }}</h1>
+  <p class="detail-meta">作者：{{ post.owner.username }}</p>
+  <div class="detail-text">{{ post.text|linebreaks }}</div>
+
+  <div class="detail-actions">
+    <a class="btn-ghost" href="{% url 'blogs:index' %}">← 返回首页</a>
+    {% if user.is_authenticated and user == post.owner %}
+      <a class="btn-primary" href="{% url 'blogs:edit_post' post.pk %}">编辑这篇文章</a>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}

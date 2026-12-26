@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Django local database
+db.sqlite3
+db.sqlite3-journal
+
+# Collected static files / local outputs
+staticfiles/
+screenshots_local/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
