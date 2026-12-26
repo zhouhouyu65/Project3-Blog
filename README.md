@@ -134,6 +134,11 @@ python manage.py test blogs -v 2
 作者新增（owner 自动设置）、作者原地编辑、非作者 403（含“先校验后处理表单”）、
 同名文章互不影响、刷新后持久化、admin 列表等。
 
+### 重置演示数据
+
+如果想回到“只有两篇初始文章”的状态：删除 `db.sqlite3`，重新执行
+`python manage.py migrate` 和 `python manage.py seed_demo` 即可。
+
 ## 截图与报告
 
 - `screenshots/`：站点运行截图（公开首页、登录要求、作者新增/编辑、他人被拒绝 403）。
